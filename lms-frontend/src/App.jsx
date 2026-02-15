@@ -1,23 +1,11 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-
-// A simple Dashboard component (you can move this to its own file later)
-const Dashboard = () => {
-    const handleLogout = () => {
-        localStorage.removeItem('token');
-        window.location.href = "/";
-    };
-
-    return (
-        <div style={{ padding: '20px' }}>
-            <h1>Welcome to LMS Dashboard</h1>
-            <p>You are successfully logged in.</p>
-            <button onClick={handleLogout} style={{ backgroundColor: 'red', color: 'white' }}>
-                Logout
-            </button>
-        </div>
-    );
-};
+import DashboardLayout from './Components/DashboardLayout';
+import Overview from './pages/Overview';
+import Users from './pages/Users';
+import Books from './pages/Books';
+import Lending from './pages/Lending';
+import Returning from './pages/Returning';
 
 // Protected Route Component: Prevents users from seeing the dashboard if they aren't logged in
 const ProtectedRoute = ({ children }) => {
@@ -32,15 +20,21 @@ function App() {
                 {/* Public Route: Login */}
                 <Route path="/" element={<Login />} />
 
-                {/* Protected Route: Dashboard */}
-                <Route 
-                    path="/dashboard" 
+                {/* Protected Route: Dashboard Layout */}
+                <Route
+                    path="/dashboard"
                     element={
                         <ProtectedRoute>
-                            <Dashboard />
+                            <DashboardLayout />
                         </ProtectedRoute>
-                    } 
-                />
+                    }
+                >
+                    <Route index element={<Overview />} />
+                    <Route path="users" element={<Users />} />
+                    <Route path="books" element={<Books />} />
+                    <Route path="lending" element={<Lending />} />
+                    <Route path="returning" element={<Returning />} />
+                </Route>
 
                 {/* Fallback: Send any unknown URL back to Login */}
                 <Route path="*" element={<Navigate to="/" />} />
