@@ -13,10 +13,12 @@ return new class extends Migration
     {
         Schema::create('books', function (Blueprint $table) {
             $table->id();
-            $table->string('title');        // Added this
-            $table->string('author');       // Added this
-            $table->string('isbn')->unique(); // Added this (unique means no duplicate ISBNs)
-            $table->integer('quantity')->default(1); // Added this
+            $table->string('book_name');
+            $table->string('book_code')->unique();
+            $table->string('author');
+            $table->decimal('price', 8, 2);
+            $table->string('category');
+            $table->integer('quantity')->default(1);
             $table->timestamps();
         });
     }

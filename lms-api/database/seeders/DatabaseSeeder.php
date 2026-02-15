@@ -2,24 +2,24 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Admin;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Check if admin already exists to prevent duplicate entry error if run multiple times
+        if (!Admin::where('email', 'admin@lms.local')->exists()) {
+            Admin::create([
+                'name' => 'Admin User',
+                'email' => 'admin@lms.local',
+                'password' => Hash::make('password'),
+            ]);
+        }
     }
 }

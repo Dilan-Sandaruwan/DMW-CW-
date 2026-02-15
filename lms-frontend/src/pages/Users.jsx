@@ -1,12 +1,26 @@
 import { useState, useEffect } from "react";
 import { Plus, Search, Edit, Trash2, X, Save } from "lucide-react";
+import api from "../api/axios";
 
 const Users = () => {
-    // Mock user data for demonstration
-    const [users, setUsers] = useState([
-        { id: 1, fullName: "Alice Johnson", nic: "987654321V", gender: "Female", phoneNumber: "0712345678", city: "Colombo", postalCode: "00100" },
-        { id: 2, fullName: "Bob Smith", nic: "123456789V", gender: "Male", phoneNumber: "0771234567", city: "Kandy", postalCode: "20000" }
-    ]);
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    // Fetch users from backend
+    const fetchUsers = async () => {
+        try {
+            const response = await api.get('/users');
+            setUsers(response.data);
+        } catch (error) {
+            console.error("Error fetching users:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchUsers();
+    }, []);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [formData, setFormData] = useState({
@@ -43,20 +57,10 @@ const Users = () => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        console.log("Registering User:", formData);
+    const [editingId, setEditingId] = useState(null);
 
-        // Add the new user to the local list (simulation)
-        const newUser = {
-            id: Date.now(),
-            ...formData
-        };
-
-        setUsers([...users, newUser]);
-
-        // Close modal and reset form
-        setIsModalOpen(false);
+    const handleOpenModal = () => {
+        setEditingId(null);
         setFormData({
             fullName: "",
             nic: "",
@@ -68,8 +72,71 @@ const Users = () => {
             dateOfBirth: "",
             age: ""
         });
+        setIsModalOpen(true);
+    };
 
-        alert("User registered successfully!");
+    const handleEdit = (user) => {
+        setEditingId(user.id);
+        setFormData({
+            fullName: user.full_name,
+            nic: user.nic,
+            gender: user.gender,
+            address: user.address || "",
+            city: user.city,
+            postalCode: user.postal_code,
+            phoneNumber: user.phone_number,
+            dateOfBirth: user.date_of_birth,
+            age: "" // will auto-calc
+        });
+        setIsModalOpen(true);
+    };
+
+    const handleDelete = async (id) => {
+        if (window.confirm('Are you sure you want to delete this user?')) {
+            try {
+                await api.delete(`/users/${id}`);
+                // Refresh list
+                fetchUsers();
+                alert("User deleted successfully!");
+            } catch (error) {
+                console.error("Error deleting user:", error);
+                alert("Failed to delete user.");
+            }
+        }
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        try {
+            if (editingId) {
+                await api.put(`/users/${editingId}`, formData);
+                alert("User updated successfully!");
+            } else {
+                await api.post('/users', formData);
+                alert("User registered successfully!");
+            }
+
+            setIsModalOpen(false);
+            // Reset Form (handled by handleOpenModal usually, but good to reset here too)
+            setFormData({
+                fullName: "",
+                nic: "",
+                gender: "Male",
+                address: "",
+                city: "",
+                postalCode: "",
+                phoneNumber: "",
+                dateOfBirth: "",
+                age: ""
+            });
+            setEditingId(null);
+            // Refresh list
+            fetchUsers();
+        } catch (error) {
+            console.error("Error saving user:", error);
+            alert("Failed to save user. Please check your inputs.");
+        }
     };
 
     return (
@@ -81,7 +148,7 @@ const Users = () => {
                     <p className="text-gray-500 text-sm">Manage student and staff accounts.</p>
                 </div>
                 <button
-                    onClick={() => setIsModalOpen(true)}
+                    onClick={handleOpenModal}
                     className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
                 >
                     <Plus className="w-5 h-5 mr-2" />
@@ -115,7 +182,11 @@ const Users = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {users.length === 0 ? (
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="6" className="p-8 text-center text-gray-500">Loading users...</td>
+                                </tr>
+                            ) : users.length === 0 ? (
                                 <tr>
                                     <td colSpan="6" className="p-8 text-center text-gray-500">
                                         No users found. Click "Register New User" to add one.
@@ -124,29 +195,30 @@ const Users = () => {
                             ) : (
                                 users.map(user => (
                                     <tr key={user.id} className="hover:bg-gray-50 transition-colors duration-150">
-                                        <td className="p-4 font-medium text-gray-900">{user.fullName}</td>
+                                        {/* Mapping DB fields: user.name -> Full Name, user.phone_number -> Phone */}
+                                        <td className="p-4 font-medium text-gray-900">{user.full_name}</td>
                                         <td className="p-4 text-gray-600">{user.nic}</td>
                                         <td className="p-4 text-gray-600">
                                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${user.gender === 'Male' ? 'bg-blue-100 text-blue-800' :
-                                                    user.gender === 'Female' ? 'bg-pink-100 text-pink-800' : 'bg-gray-100 text-gray-800'
+                                                user.gender === 'Female' ? 'bg-pink-100 text-pink-800' : 'bg-gray-100 text-gray-800'
                                                 }`}>
                                                 {user.gender}
                                             </span>
                                         </td>
-                                        <td className="p-4 text-gray-600">{user.phoneNumber}</td>
+                                        <td className="p-4 text-gray-600">{user.phone_number}</td>
                                         <td className="p-4 text-gray-600">{user.city}</td>
                                         <td className="p-4 flex space-x-2 justify-end">
-                                            <button className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Edit">
+                                            <button
+                                                className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                title="Edit"
+                                                onClick={() => handleEdit(user)}
+                                            >
                                                 <Edit className="w-4 h-4" />
                                             </button>
                                             <button
                                                 className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                                 title="Delete"
-                                                onClick={() => {
-                                                    if (window.confirm('Are you sure you want to delete this user?')) {
-                                                        setUsers(users.filter(u => u.id !== user.id));
-                                                    }
-                                                }}
+                                                onClick={() => handleDelete(user.id)}
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                             </button>
@@ -175,8 +247,8 @@ const Users = () => {
                     <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto transform transition-all scale-100">
                         <div className="sticky top-0 z-10 p-6 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-xl">
                             <div>
-                                <h2 className="text-xl font-bold text-gray-800">Register New User</h2>
-                                <p className="text-sm text-gray-500 mt-1">Enter user details to create a new account.</p>
+                                <h2 className="text-xl font-bold text-gray-800">{editingId ? "Edit User Details" : "Register New User"}</h2>
+                                <p className="text-sm text-gray-500 mt-1">{editingId ? "Update the user's information below." : "Enter user details to create a new account."}</p>
                             </div>
                             <button
                                 onClick={() => setIsModalOpen(false)}
@@ -335,7 +407,7 @@ const Users = () => {
                                     className="flex items-center px-5 py-2.5 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 shadow-md hover:shadow-lg transition-all"
                                 >
                                     <Save className="w-5 h-5 mr-2" />
-                                    Register User
+                                    {editingId ? "Save Changes" : "Register User"}
                                 </button>
                             </div>
                         </form>
