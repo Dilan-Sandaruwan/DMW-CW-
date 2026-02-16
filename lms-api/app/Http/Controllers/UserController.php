@@ -100,4 +100,18 @@ class UserController extends Controller
             'message' => 'Member deleted successfully'
         ]);
     }
+
+    /**
+     * Search for a member by NIC.
+     */
+    public function searchByNic($nic)
+    {
+        // Use LIKE for partial matching and limit results
+        $members = Member::where('nic', 'LIKE', "%{$nic}%")->limit(10)->get();
+        
+        // Return empty array instead of 404 if no matches, 
+        // to make frontend handling of lists easier.
+        return response()->json($members);
+    }
 }
+

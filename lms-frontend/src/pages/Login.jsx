@@ -23,8 +23,11 @@ function Login() {
             // Determine dashboard route based on user role if available, defaulting to /dashboard
             navigate("/dashboard");
         } catch (err) {
-            setError("Invalid email or password. Please try again.");
+            console.error("Login error details:", err);
+            const message = err.response?.data?.message || "Invalid email or password. Please try again.";
+            setError(message);
         } finally {
+
             setLoading(false);
         }
     };

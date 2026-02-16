@@ -81,4 +81,24 @@ class BookController extends Controller
             'message' => 'Book deleted successfully'
         ]);
     }
+
+    /**
+     * Search for a book by name or code.
+     */
+    public function search(Request $request)
+    {
+        $query = $request->query('query');
+        
+        if (!$query) {
+            return response()->json([], 200); // Return empty array if no query
+        }
+
+        $books = Book::where('book_name', 'LIKE', "%{$query}%")
+                    ->orWhere('book_code', 'LIKE', "%{$query}%")
+                    ->limit(10)
+                    ->get();
+
+        return response()->json($books);
+    }
 }
+
