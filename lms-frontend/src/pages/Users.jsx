@@ -92,15 +92,15 @@ const Users = () => {
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this user?')) {
+        if (window.confirm('Are you sure you want to delete this member?')) {
             try {
                 await api.delete(`/users/${id}`);
                 // Refresh list
                 fetchUsers();
-                alert("User deleted successfully!");
+                alert("Member deleted successfully!");
             } catch (error) {
-                console.error("Error deleting user:", error);
-                alert("Failed to delete user.");
+                console.error("Error deleting member:", error);
+                alert("Failed to delete member.");
             }
         }
     };
@@ -111,10 +111,10 @@ const Users = () => {
         try {
             if (editingId) {
                 await api.put(`/users/${editingId}`, formData);
-                alert("User updated successfully!");
+                alert("Member updated successfully!");
             } else {
                 await api.post('/users', formData);
-                alert("User registered successfully!");
+                alert("Member registered successfully!");
             }
 
             setIsModalOpen(false);
@@ -134,8 +134,8 @@ const Users = () => {
             // Refresh list
             fetchUsers();
         } catch (error) {
-            console.error("Error saving user:", error);
-            alert("Failed to save user. Please check your inputs.");
+            console.error("Error saving member:", error);
+            alert("Failed to save member. Please check your inputs.");
         }
     };
 
@@ -153,15 +153,15 @@ const Users = () => {
             {/* Header and Add Button */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Users Management</h1>
-                    <p className="text-gray-500 text-sm">Manage student and staff accounts.</p>
+                    <h1 className="text-2xl font-bold text-gray-800">Member Management</h1>
+                    <p className="text-gray-500 text-sm">Manage member accounts.</p>
                 </div>
                 <button
                     onClick={handleOpenModal}
                     className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
                 >
                     <Plus className="w-5 h-5 mr-2" />
-                    Register New User
+                    Register New Member
                 </button>
             </div>
 
@@ -172,7 +172,7 @@ const Users = () => {
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                         <input
                             type="text"
-                            placeholder="Search users by name, NIC or city..."
+                            placeholder="Search members by name, NIC or city..."
                             className="w-full pl-10 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                         />
                     </div>
@@ -194,12 +194,12 @@ const Users = () => {
                         <tbody className="divide-y divide-gray-100">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="7" className="p-8 text-center text-gray-500">Loading users...</td>
+                                    <td colSpan="7" className="p-8 text-center text-gray-500">Loading members...</td>
                                 </tr>
                             ) : users.length === 0 ? (
                                 <tr>
                                     <td colSpan="7" className="p-8 text-center text-gray-500">
-                                        No users found. Click "Register New User" to add one.
+                                        No members found. Click "Register New Member" to add one.
                                     </td>
                                 </tr>
                             ) : (
@@ -247,7 +247,7 @@ const Users = () => {
                     </table>
                 </div>
                 <div className="p-4 border-t border-gray-100 text-sm text-gray-500 bg-gray-50/50">
-                    Showing {users.length} users
+                    Showing {users.length} members
                 </div>
             </div>
 
@@ -264,8 +264,8 @@ const Users = () => {
                     <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto transform transition-all scale-100">
                         <div className="sticky top-0 z-10 p-6 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-xl">
                             <div>
-                                <h2 className="text-xl font-bold text-gray-800">{editingId ? "Edit User Details" : "Register New User"}</h2>
-                                <p className="text-sm text-gray-500 mt-1">{editingId ? "Update the user's information below." : "Enter user details to create a new account."}</p>
+                                <h2 className="text-xl font-bold text-gray-800">{editingId ? "Edit Member Details" : "Register New Member"}</h2>
+                                <p className="text-sm text-gray-500 mt-1">{editingId ? "Update the member's information below." : "Enter member details to create a new account."}</p>
                             </div>
                             <button
                                 onClick={() => setIsModalOpen(false)}
@@ -424,7 +424,7 @@ const Users = () => {
                                     className="flex items-center px-5 py-2.5 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 shadow-md hover:shadow-lg transition-all"
                                 >
                                     <Save className="w-5 h-5 mr-2" />
-                                    {editingId ? "Save Changes" : "Register User"}
+                                    {editingId ? "Save Changes" : "Register Member"}
                                 </button>
                             </div>
                         </form>
