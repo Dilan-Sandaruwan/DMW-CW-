@@ -6,6 +6,7 @@ import Users from './pages/Users';
 import Books from './pages/Books';
 import Lending from './pages/Lending';
 import Returning from './pages/Returning';
+import Membership from './pages/Membership';
 
 // Protected Route Component: Prevents users from seeing the dashboard if they aren't logged in
 const ProtectedRoute = ({ children }) => {
@@ -34,6 +35,7 @@ function App() {
                     <Route path="books" element={<Books />} />
                     <Route path="lending" element={<Lending />} />
                     <Route path="returning" element={<Returning />} />
+                    <Route path="membership" element={<Membership />} />
                 </Route>
 
                 {/* Fallback: Send any unknown URL back to Login */}

@@ -22,5 +22,10 @@ Route::apiResource('books', BookController::class);
 
 // Lending Routes
 Route::post('/lending', [BookLendingController::class, 'store']);
+Route::put('/lending/return/{id}', [BookLendingController::class, 'returnBook']);
 
+// Membership Routes
+Route::put('/users/{id}/membership', [UserController::class, 'updateMembership']);
 
+// Dashboard Routes
+Route::get('/dashboard/stats', [\App\Http\Controllers\DashboardController::class, 'getStats']);

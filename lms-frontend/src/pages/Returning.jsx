@@ -1,72 +1,121 @@
-import { useState } from "react";
-import { Search, User, BookOpen, Calendar, CheckSquare, Clock, ArrowRight } from "lucide-react";
+import { useState, useCallback } from "react";
+import { Search, User, BookOpen, Calendar, CheckSquare, Clock, ArrowRight, Loader2 } from "lucide-react";
+import api from "../api/axios";
 
 const Returning = () => {
-    // Mock Database
-    const mockUsers = [
-        {
-            id: 1,
-            fullName: "Alice Johnson",
-            nic: "987654321V",
-            borrowedBooks: [
-                { id: 101, bookName: "Harry Potter and the Philosopher's Stone", bookCode: "HP001", borrowedDate: "2023-10-15", dueDate: "2023-10-29", status: "Overdue" },
-                { id: 102, bookName: "The Great Gatsby", bookCode: "TGG002", borrowedDate: "2023-10-20", dueDate: "2023-11-03", status: "Borrowed" }
-            ]
-        },
-        {
-            id: 2,
-            fullName: "Bob Smith",
-            nic: "123456789V",
-            borrowedBooks: []
-        }
-    ];
-
     const [nicSearch, setNicSearch] = useState("");
+    const [userSuggestions, setUserSuggestions] = useState([]);
+    const [userSelected, setUserSelected] = useState(false);
+
     const [userData, setUserData] = useState(null);
     const [selectedBook, setSelectedBook] = useState(null);
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [returningLoading, setReturningLoading] = useState(false);
 
-    const handleSearch = (e) => {
-        e.preventDefault();
+    const today = new Date().toISOString().split("T")[0];
+    const [returnDate, setReturnDate] = useState(today);
+
+    // Debounce Utility
+    const debounce = (func, delay) => {
+        let timeoutId;
+        return (...args) => {
+            if (timeoutId) clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => {
+                func(...args);
+            }, delay);
+        };
+    };
+
+    const searchUsers = async (query) => {
+        if (!query) {
+            setUserSuggestions([]);
+            return;
+        }
+
+        setLoading(true);
         setError("");
-        setUserData(null);
-        setSelectedBook(null);
 
-        if (!nicSearch.trim()) return;
-
-        const user = mockUsers.find(u => u.nic.toLowerCase() === nicSearch.toLowerCase());
-
-        if (user) {
-            setUserData(user);
-        } else {
-            setError("User not found with this NIC.");
+        try {
+            const response = await api.get(`/users/search/${query}`);
+            setUserSuggestions(Array.isArray(response.data) ? response.data : [response.data]);
+        } catch (err) {
+            setError(err.response?.data?.message || "Error searching user.");
+            setUserSuggestions([]);
+        } finally {
+            setLoading(false);
         }
     };
 
-    const handleReturnBook = () => {
-        if (!selectedBook) return;
-        alert(`Book Returned Successfully!\n\nBook: ${selectedBook.bookName}\nMember: ${userData.fullName}`);
+    const debouncedUserSearch = useCallback(debounce((q) => searchUsers(q), 500), []);
 
-        // Update local state to remove returned book (simulation)
-        const updatedBooks = userData.borrowedBooks.filter(b => b.id !== selectedBook.id);
-        setUserData({ ...userData, borrowedBooks: updatedBooks });
+    const handleNicChange = (e) => {
+        const query = e.target.value;
+        setNicSearch(query);
+        setUserData(null);
         setSelectedBook(null);
+        setUserSelected(false);
+
+        if (query.length > 1) {
+            debouncedUserSearch(query);
+        } else {
+            setUserSuggestions([]);
+        }
     };
 
-    const handleExtendDueDate = () => {
-        if (!selectedBook) return;
-        alert(`Due Date Extended for 7 Days!\n\nBook: ${selectedBook.bookName}`);
+    const selectUser = (user) => {
+        setNicSearch(user.nic);
+        setUserSuggestions([]);
+        setUserSelected(true);
+        setError("");
 
-        // Update local state to extend date (simulation)
-        const updatedBooks = userData.borrowedBooks.map(b => {
-            if (b.id === selectedBook.id) {
-                return { ...b, dueDate: "2023-11-10", status: "Extended" }; // Mock new date
-            }
-            return b;
+        const activeLendings = (user.book_lendings || [])
+            .filter(loan => loan.status === 'Issued')
+            .map(loan => {
+                const isOverdue = new Date(loan.due_date) < new Date(today);
+                return {
+                    id: loan.id,
+                    bookName: loan.book?.book_name || "Unknown",
+                    bookCode: loan.book?.book_code || "Unknown",
+                    borrowedDate: loan.issue_date,
+                    dueDate: loan.due_date,
+                    status: isOverdue ? "Overdue" : "Issued"
+                };
+            });
+
+        setUserData({
+            id: user.id,
+            fullName: user.full_name,
+            nic: user.nic,
+            borrowedBooks: activeLendings
         });
-        setUserData({ ...userData, borrowedBooks: updatedBooks });
-        // Re-select the updated book to reflect changes in UI
-        setSelectedBook(updatedBooks.find(b => b.id === selectedBook.id));
+    };
+
+    const handleReturnBook = async () => {
+        if (!selectedBook) return;
+
+        setReturningLoading(true);
+        try {
+            const response = await api.put(`/lending/return/${selectedBook.id}`, {
+                return_date: returnDate
+            });
+
+            const fine = response.data.fine || 0;
+            const fineMessage = fine > 0 ? `\nFine Amount: Rs. ${fine}` : `\nNo fine applicable.`;
+            alert(`Book Returned Successfully!\n\nBook: ${selectedBook.bookName}\nMember: ${userData.fullName}${fineMessage}`);
+
+            // Update local state to remove returned book
+            const updatedBooks = userData.borrowedBooks.filter(b => b.id !== selectedBook.id);
+            setUserData({ ...userData, borrowedBooks: updatedBooks });
+            setSelectedBook(null);
+
+            // Reset return date to today
+            setReturnDate(today);
+        } catch (err) {
+            alert(err.response?.data?.message || "Failed to return book.");
+        } finally {
+            setReturningLoading(false);
+        }
     };
 
     return (
@@ -74,30 +123,44 @@ const Returning = () => {
             <h1 className="text-2xl font-bold text-gray-800 mb-6">Return Books</h1>
 
             {/* Search Section */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8">
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 relative">
                 <div className="flex items-center mb-4 text-indigo-600">
                     <User className="w-6 h-6 mr-2" />
                     <h2 className="text-lg font-semibold">Find Member Borrowings</h2>
                 </div>
 
-                <form onSubmit={handleSearch} className="flex gap-4">
-                    <div className="flex-1">
+                <div className="flex gap-4">
+                    <div className="flex-1 relative">
                         <input
                             type="text"
-                            placeholder="Enter Member NIC..."
+                            placeholder="Enter Member Name or NIC..."
                             value={nicSearch}
-                            onChange={(e) => setNicSearch(e.target.value)}
+                            onChange={handleNicChange}
                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                         />
+
+                        {/* User Suggestions Dropdown */}
+                        {userSuggestions.length > 0 && !userSelected && (
+                            <ul className="absolute z-10 w-full bg-white border border-gray-200 mt-1 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                                {userSuggestions.map((user) => (
+                                    <li
+                                        key={user.id}
+                                        onClick={() => selectUser(user)}
+                                        className="px-4 py-3 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 last:border-0"
+                                    >
+                                        <p className="font-semibold text-gray-800">{user.full_name}</p>
+                                        <p className="text-sm text-gray-500">NIC: {user.nic} | Phone: {user.phone_number}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
-                    <button
-                        type="submit"
-                        className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors flex items-center"
-                    >
-                        <Search className="w-5 h-5 mr-2" />
+
+                    <div className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-lg flex items-center justify-center opacity-80 cursor-default">
+                        {loading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Search className="w-5 h-5 mr-2" />}
                         Search Member
-                    </button>
-                </form>
+                    </div>
+                </div>
                 {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
             </div>
 
@@ -198,20 +261,29 @@ const Returning = () => {
                                         </div>
                                     </div>
 
+                                    <div className="bg-white p-4 rounded-lg border border-gray-200 mb-4 shadow-sm">
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Select Return Date</label>
+                                        <input
+                                            type="date"
+                                            value={returnDate}
+                                            max={today}
+                                            onChange={(e) => setReturnDate(e.target.value)}
+                                            className="w-full md:w-1/2 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                                        />
+                                        <p className="text-xs text-gray-500 mt-2">The return date must not exceed today's date.</p>
+                                    </div>
+
                                     <div className="flex gap-4">
                                         <button
-                                            onClick={handleExtendDueDate}
-                                            className="flex-1 py-3 px-4 border border-indigo-600 text-indigo-600 font-medium rounded-lg hover:bg-indigo-50 transition-colors flex items-center justify-center"
-                                        >
-                                            <Calendar className="w-5 h-5 mr-2" />
-                                            Extend Due Date
-                                        </button>
-                                        <button
                                             onClick={handleReturnBook}
-                                            className="flex-1 py-3 px-4 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow-md hover:shadow-lg transition-all flex items-center justify-center"
+                                            disabled={returningLoading}
+                                            className="w-full py-3 px-4 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 shadow-md hover:shadow-lg transition-all flex items-center justify-center disabled:bg-indigo-400"
                                         >
-                                            <CheckSquare className="w-5 h-5 mr-2" />
-                                            Confirm Return
+                                            {returningLoading ? (
+                                                <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Processing Return...</>
+                                            ) : (
+                                                <><CheckSquare className="w-5 h-5 mr-2" /> Confirm Return</>
+                                            )}
                                         </button>
                                     </div>
                                 </div>

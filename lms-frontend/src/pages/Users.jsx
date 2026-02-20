@@ -139,6 +139,15 @@ const Users = () => {
         }
     };
 
+    // Books History Modal State
+    const [isBooksModalOpen, setIsBooksModalOpen] = useState(false);
+    const [selectedUserForBooks, setSelectedUserForBooks] = useState(null);
+
+    const handleViewBooks = (user) => {
+        setSelectedUserForBooks(user);
+        setIsBooksModalOpen(true);
+    };
+
     return (
         <div>
             {/* Header and Add Button */}
@@ -175,38 +184,46 @@ const Users = () => {
                             <tr>
                                 <th className="p-4">Full Name</th>
                                 <th className="p-4">NIC</th>
-                                <th className="p-4">Gender</th>
                                 <th className="p-4">Phone</th>
                                 <th className="p-4">City</th>
+                                <th className="p-4">Expiry</th>
+                                <th className="p-4">Books</th>
                                 <th className="p-4 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="p-8 text-center text-gray-500">Loading users...</td>
+                                    <td colSpan="7" className="p-8 text-center text-gray-500">Loading users...</td>
                                 </tr>
                             ) : users.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="p-8 text-center text-gray-500">
+                                    <td colSpan="7" className="p-8 text-center text-gray-500">
                                         No users found. Click "Register New User" to add one.
                                     </td>
                                 </tr>
                             ) : (
                                 users.map(user => (
                                     <tr key={user.id} className="hover:bg-gray-50 transition-colors duration-150">
-                                        {/* Mapping DB fields: user.name -> Full Name, user.phone_number -> Phone */}
                                         <td className="p-4 font-medium text-gray-900">{user.full_name}</td>
                                         <td className="p-4 text-gray-600">{user.nic}</td>
-                                        <td className="p-4 text-gray-600">
-                                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${user.gender === 'Male' ? 'bg-blue-100 text-blue-800' :
-                                                user.gender === 'Female' ? 'bg-pink-100 text-pink-800' : 'bg-gray-100 text-gray-800'
-                                                }`}>
-                                                {user.gender}
-                                            </span>
-                                        </td>
                                         <td className="p-4 text-gray-600">{user.phone_number}</td>
                                         <td className="p-4 text-gray-600">{user.city}</td>
+                                        <td className="p-4 text-gray-600">
+                                            {user.membership_expiry_date ? (
+                                                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${new Date(user.membership_expiry_date) < new Date() ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                                                    {user.membership_expiry_date}
+                                                </span>
+                                            ) : <span className="text-gray-400">N/A</span>}
+                                        </td>
+                                        <td className="p-4">
+                                            <button
+                                                className="text-indigo-600 hover:text-indigo-800 text-sm font-medium"
+                                                onClick={() => handleViewBooks(user)}
+                                            >
+                                                View ({user.book_lendings ? user.book_lendings.length : 0})
+                                            </button>
+                                        </td>
                                         <td className="p-4 flex space-x-2 justify-end">
                                             <button
                                                 className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
@@ -411,6 +428,73 @@ const Users = () => {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Books History Modal */}
+            {isBooksModalOpen && selectedUserForBooks && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+                    <div
+                        className="absolute inset-0 bg-gray-900 bg-opacity-50 transition-opacity backdrop-blur-sm"
+                        onClick={() => setIsBooksModalOpen(false)}
+                    ></div>
+
+                    <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto transform transition-all scale-100">
+                        <div className="sticky top-0 z-10 p-6 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-xl">
+                            <div>
+                                <h2 className="text-xl font-bold text-gray-800">Borrowing History</h2>
+                                <p className="text-sm text-gray-500 mt-1">Book history for <span className="font-semibold text-gray-800">{selectedUserForBooks.full_name}</span></p>
+                            </div>
+                            <button
+                                onClick={() => setIsBooksModalOpen(false)}
+                                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+                            >
+                                <X className="w-6 h-6" />
+                            </button>
+                        </div>
+
+                        <div className="p-6">
+                            {(selectedUserForBooks.book_lendings && selectedUserForBooks.book_lendings.length > 0) ? (
+                                <div className="space-y-4">
+                                    {selectedUserForBooks.book_lendings.map((lending, idx) => (
+                                        <div key={idx} className="bg-gray-50 p-4 rounded-lg border border-gray-100 flex justify-between items-start">
+                                            <div>
+                                                <h4 className="font-bold text-gray-800">{lending.book?.book_name || "Unknown Book"}</h4>
+                                                <p className="text-xs text-gray-500 mb-1">{lending.book?.book_code}</p>
+                                                <div className="flex gap-4 text-sm mt-2">
+                                                    <p className="text-gray-600"><span className="font-medium">Issued:</span> {lending.issue_date}</p>
+                                                    <p className={`${lending.status === 'Returned' ? 'text-green-600' : new Date(lending.due_date) < new Date() ? 'text-red-600' : 'text-orange-600'}`}>
+                                                        <span className="font-medium">Due:</span> {lending.due_date}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <span className={`px-2 py-1 rounded text-xs font-semibold ${lending.status === 'Returned' ? 'bg-green-100 text-green-700' :
+                                                    lending.status === 'Issued' ? 'bg-orange-100 text-orange-700' :
+                                                        'bg-gray-100 text-gray-700'
+                                                    }`}>
+                                                    {lending.status}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="text-center py-8 text-gray-500">
+                                    No borrowing history found for this user.
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-6 border-t border-gray-100 bg-gray-50 flex justify-end">
+                            <button
+                                onClick={() => setIsBooksModalOpen(false)}
+                                className="px-5 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 focus:outline-none transition-colors"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

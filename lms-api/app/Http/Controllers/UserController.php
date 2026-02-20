@@ -12,8 +12,11 @@ class UserController extends Controller
      */
     public function index()
     {
-        // Return members mapped to format expected by frontend or just raw
-        return Member::all();
+        // Return members with lending history
+        return Member::with(['bookLendings' => function ($query) {
+            $query->with('book:id,book_name,book_code')
+                  ->orderBy('issue_date', 'desc');
+        }])->get();
     }
 
     /**
@@ -106,12 +109,45 @@ class UserController extends Controller
      */
     public function searchByNic($nic)
     {
-        // Use LIKE for partial matching and limit results
-        $members = Member::where('nic', 'LIKE', "%{$nic}%")->limit(10)->get();
+        // Use LIKE for partial matching and limit results by NIC or Name
+        $members = Member::where('nic', 'LIKE', "%{$nic}%")
+            ->orWhere('full_name', 'LIKE', "%{$nic}%")
+            ->withCount(['bookLendings as active_loans_count' => function ($query) {
+                $query->where('status', 'Issued');
+            }])
+            ->with(['bookLendings' => function ($query) {
+                $query->with('book:id,book_name,book_code')
+                      ->orderBy('issue_date', 'desc');
+            }])
+            ->limit(10)
+            ->get();
         
-        // Return empty array instead of 404 if no matches, 
-        // to make frontend handling of lists easier.
         return response()->json($members);
+    }
+
+    public function updateMembership(Request $request, $id)
+    {
+        $member = Member::findOrFail($id);
+        
+        $validated = $request->validate([
+            'membership_type' => 'required|in:Regular,Silver,Gold,Platinum',
+        ]);
+
+        // Logic for payment can go here (e.g. log transaction)
+        
+        // Calculate Expiry Date: 1 Month from today
+        $expiryDate = \Carbon\Carbon::now()->addMonth();
+
+        $member->update([
+            'membership_type' => $validated['membership_type'],
+            'membership_expiry_date' => $expiryDate
+        ]);
+
+        return response()->json([
+            'message' => 'Membership updated successfully',
+            'user' => $member,
+            'expiry_date' => $expiryDate->toDateString()
+        ]);
     }
 }
 

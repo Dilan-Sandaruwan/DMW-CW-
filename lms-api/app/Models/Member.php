@@ -16,5 +16,12 @@ class Member extends Model
         'postal_code',
         'phone_number',
         'date_of_birth',
+        'membership_type',
+        'membership_expiry_date',
     ];
+
+    public function bookLendings()
+    {
+        return $this->hasMany(BookLending::class, 'member_id');
+    }
 }

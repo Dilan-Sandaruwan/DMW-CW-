@@ -15,8 +15,10 @@ class BookLending extends Model
         'member_id',
         'book_id',
         'issue_date',
+        'due_date',
         'return_date',
         'status',
+        'fine_amount',
         // If user insists on "all details", I'd add snapshot fields, but standard is references.
         // Given earlier prompt "all details should be saved", I will rely on references unless explicitly told to duplicate.
         // It's cleaner.
