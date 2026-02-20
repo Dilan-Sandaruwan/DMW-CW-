@@ -1,2 +1,2 @@
-Usee  :  admin@lms.local 
+User  :  admin@lms.local 
 password  : password
